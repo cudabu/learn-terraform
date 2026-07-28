@@ -2,11 +2,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "6.28.0"
-    }
-    random = {
-      source  = "hashicorp/random"
-      version = ">= 3.8.0"
+      version = "4.17.1"
     }
   }
 }
@@ -15,31 +11,33 @@ provider "aws" {
   region = "us-west-2"
 }
 
-ephemeral "random_password" "db" {
-  length           = 16
-  special          = true
-  override_special = "!#$%&*()-_=+[]{}<>:?"
+resource "aws_db_instance" "mysql" {
+  allocated_storage    = 10
+  engine               = "mysql"
+  engine_version       = "5.7"
+  instance_class       = "db.t3.micro"
+  db_name              = "mydb"
+  username             = "foo"
+  password             = "foobarbaz"
+  parameter_group_name = "default.mysql5.7"
+  skip_final_snapshot  = true
+  timeouts {
+    create = local.timeouts.create
+    delete = local.timeouts.delete
+  }
 }
 
-resource "aws_secretsmanager_secret" "db" {
-  name = "db-password"
-}
-
-resource "aws_secretsmanager_secret_version" "db" {
-  secret_id          = aws_secretsmanager_secret.db.id
-  secret_string_wo      = ephemeral.random_password.db.result
-  secret_string_wo_version = 1
-}
-
-resource "aws_db_instance" "main" {
-  identifier        = "main-db"
-  engine            = "postgres"
-  instance_class    = "db.t3.micro"
-  allocated_storage = 20
-
-  username            = "db_admin"
-  password_wo         = ephemeral.random_password.db.result
-  password_wo_version = 1
-
-  skip_final_snapshot = true
+resource "aws_db_instance" "postgres" {
+  allocated_storage    = 256
+  engine               = "postgres"
+  engine_version       = "9.5.4"
+  instance_class       = "db.r3.large"
+  db_name              = "data-dump"
+  username             = "user1"
+  password             = "passwd"
+  parameter_group_name = "mydb"
+  timeouts {
+    create = local.timeouts.create
+    delete = local.timeouts.delete
+  }
 }
