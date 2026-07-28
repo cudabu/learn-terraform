@@ -1,22 +1,12 @@
-/*
-# Exercise 2
-
-In this exercise, you will implement a simple Terraform configuration file.
-
-1. Create a new Terraform configuration file named `main.tf`.
-2. Register the AWS provider named `aws` with the version `4.16.0`. For more information, see the [version on the Terraform registry](https://registry.terraform.io/providers/hashicorp/aws/4.16.0).
-3. Define a provider named `aws` in the region `us-west-2`.
-4. Define a resource of type `aws_instance` named `app_server`. Assign the AMI `ami-077ee47512dc6f3ca` and the instance type `t2.nano`. For more information on available AMI images, see the [EC2 AMI Locator](https://cloud-images.ubuntu.com/locator/ec2/).
-5. In your current shell, export the environment variables `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` that set the AWS credentials.
-6. Execute the commands `terraform init` and `terraform validate` commands. You should see a success message from the validation operation.
-*/
-
-
 terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "4.16.0"
+      version = "6.28.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = ">= 3.8.0"
     }
   }
 }
@@ -25,7 +15,31 @@ provider "aws" {
   region = "us-west-2"
 }
 
-resource "aws_instance" "app_server" {
-  ami           = "ami-077ee47512dc6f3ca"
-  instance_type = "t3.micro"
+ephemeral "random_password" "db" {
+  length           = 16
+  special          = true
+  override_special = "!#$%&*()-_=+[]{}<>:?"
+}
+
+resource "aws_secretsmanager_secret" "db" {
+  name = "db-password"
+}
+
+resource "aws_secretsmanager_secret_version" "db" {
+  secret_id          = aws_secretsmanager_secret.db.id
+  secret_string_wo      = ephemeral.random_password.db.result
+  secret_string_wo_version = 1
+}
+
+resource "aws_db_instance" "main" {
+  identifier        = "main-db"
+  engine            = "postgres"
+  instance_class    = "db.t3.micro"
+  allocated_storage = 20
+
+  username            = "db_admin"
+  password_wo         = ephemeral.random_password.db.result
+  password_wo_version = 1
+
+  skip_final_snapshot = true
 }
