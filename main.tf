@@ -11,11 +11,9 @@ provider "aws" {
   region = "us-west-2"
 }
 
-resource "aws_instance" "app_server" {
-  count         = var.instance_count
-  ami           = var.ami_id
-  instance_type = var.instance_type
-  tags = {
-    Name = "instance ${count.index+1}"
-  }
+module "ec2" {
+  source = "./modules/ec2"
+  ami_id = "ami-077ee47512dc6f3ca"
+  tags = { Name: "App Server" }
 }
+
