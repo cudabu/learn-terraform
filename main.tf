@@ -1,20 +1,21 @@
 terraform {
   required_providers {
-    http = {
-      source  = "hashicorp/http"
-      version = "3.4.0"
+    aws = {
+      source  = "hashicorp/aws"
+      version = "4.17.1"
     }
   }
 }
 
-data "http" "weather" {
-  url = "https://api.weather.gov/points/33.54,-112.18"
-
-  request_headers = {
-    Accept = "application/geo+json"
-  }
+provider "aws" {
+  region = "us-west-2"
 }
 
-
-
-
+resource "aws_instance" "app_server" {
+  count         = var.instance_count
+  ami           = var.ami_id
+  instance_type = var.instance_type
+  tags = {
+    Name = "instance ${count.index}"
+  }
+}
