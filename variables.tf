@@ -13,7 +13,7 @@ variable "ami_id" {
 }
 
 variable "instance_count" {
-  description = "The number of EC2 instances to create"
-  type        = number
-  default     = 3
+    description = "The number of EC2 instances to create"
+    type        = number
+    default     = 3
 }
